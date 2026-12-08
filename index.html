@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salah Tracker</title>
+<meta name="description" content="Apni 5 waqt ki namaz track karein — streak, monthly progress aur Quran ki ayaat ke saath.">
+<meta name="theme-color" content="#0d3b2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Salah Tracker">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lexend:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, devotional, encouraging — a personal prayer journal.
+   IDEA: a mosque mihrab whose five lanterns light up as each salah is offered.
+   PICTURE: the arch with 5 lanterns + count, then the five prayer rows themselves.
+   COLOUR/TYPE: deep emerald field, warm ivory paper, gold lamplight; Lexend UI, Amiri for Qur'an, Nastaliq for Urdu.
+   LAYOUT: one centred app column (max 560px); header band full width; stack naturally on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f1e4,#08190f);--card:light-dark(#fffdf6,#0f2619);--ink:light-dark(#11271c,#efe8d2);
+--mute:light-dark(#5d6b60,#a5b1a5);--line:light-dark(#e3dcc4,#1f3b2b);
+--em:#0d3b2a;--em2:#14523a;--gold:#d4a73a;--gold2:#f3d27a;--red:light-dark(#a3332a,#f08a7e);--ok:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:radial-gradient(120% 90% at 50% 0%,#1d6b4b 0%,var(--em) 55%,#082a1d 100%);color:#f6efd8;padding:22px 0 26px;position:relative;overflow:hidden}
+.top::before{content:"";position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z' fill='none' stroke='%23f3d27a' stroke-width='1.2'/%3E%3C/svg%3E")}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.brand h1{margin:0;font-size:26px;line-height:1.1;font-weight:700}
+.brand h1 span{display:block;font:400 22px/1.4 Amiri,serif;color:var(--gold2)}
+.datebar{display:flex;align-items:center;gap:6px;position:relative;margin-top:14px}
+.datebar button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#ffffff14;color:#f6efd8;font-size:20px}
+.datebar button:disabled{opacity:.3;cursor:default}
+.dlabel{flex:1;text-align:center}
+.dlabel b{display:block;font-size:17px}.dlabel small{color:#cfe3d6;font-size:13px}
+.arch{position:relative;margin:10px auto 0;max-width:340px}
+.arch svg{display:block;width:100%;height:auto}
+.lamp{transition:fill .5s,filter .5s}
+.lamp.on{fill:var(--gold2);filter:drop-shadow(0 0 6px #f3d27a)}
+.count{font:700 44px/1 Lexend,sans-serif;fill:#f6efd8}
+.countl{font:400 13px Lexend,sans-serif;fill:#cfe3d6}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>Salah Tracker <span>حَافِظُوا عَلَى الصَّلَوَاتِ</span></h1>
+    </div>
+    <div class="datebar">
+      <button id="prev" aria-label="Pichla din">‹</button>
+      <div class="dlabel"><b id="dTitle">Aaj</b><small id="dSub"></small></div>
+      <button id="next" aria-label="Agla din">›</button>
+    </div>
+    <div class="arch">
+      <svg viewBox="0 0 340 200" role="img" aria-label="Aaj ki namazon ki progress">
+        <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2e20"/><stop offset="1" stop-color="#051a12"/></linearGradient></defs>
+        <path d="M40 200 V110 Q40 30 170 14 Q300 30 300 110 V200 Z" fill="url(#ag)" stroke="#d4a73a" stroke-width="2.5"/>
+        <path d="M58 200 V114 Q58 48 170 32 Q282 48 282 114 V200" fill="none" stroke="#d4a73a55" stroke-width="1.2"/>
+        <g id="lamps"></g>
+        <text id="cnt" class="count" x="170" y="150" text-anchor="middle">0/5</text>
+        <text id="cntl" class="countl" x="170" y="176" text-anchor="middle">namazein ada hui</text>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<style>
+.list{display:grid;gap:10px;margin:-14px auto 0;position:relative}
+.pr{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px #0b2a1c14;cursor:pointer;min-height:68px;transition:border-color .2s,background .2s}
+.pr input{position:absolute;opacity:0;pointer-events:none}
+.box{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--gold);display:grid;place-items:center;transition:background .2s}
+.box svg{width:18px;height:18px;opacity:0;transition:opacity .2s}
+.pr.done{border-color:var(--gold)}
+.pr.done .box{background:var(--gold)}.pr.done .box svg{opacity:1}
+.pr:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.pn{flex:1}.pn b{font-size:17px;display:block;line-height:1.2}.pn small{color:var(--mute);font-size:13px}
+.ar{font:700 24px/1 Amiri,serif;color:var(--em2)}
+:root[data-theme=dark] .ar{color:var(--gold2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ar{color:var(--gold2)}}
+</style>
+<main class="wrap">
+  <div class="list" id="list"></div>
+
+<style>
+.final{margin:16px 0 0;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--em);color:#f6efd8;font-weight:600;font-size:17px;box-shadow:inset 0 -3px 0 #0006}
+.final:hover{background:var(--em2)}
+.result{margin-top:12px;border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card);display:none;gap:4px}
+.result.show{display:grid}
+.result b{font-size:16px}.result.good b{color:var(--ok)}.result.bad b{color:var(--red)}
+.result button{justify-self:start;border:0;background:none;color:var(--ink);text-decoration:underline;padding:6px 0;min-height:36px}
+.hint{color:var(--mute);font-size:13px;margin:8px 2px 0;text-align:center}
+</style>
+  <button class="final" id="finalBtn">✓ Aaj ka hisaab — Final check</button>
+  <div class="result" id="result" aria-live="polite"></div>
+  <p class="hint">Har namaz ke baad tick karein. Isha ke baad "Final check" dabayein.</p>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0 10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.st small{color:var(--mute);font-size:13px;display:block}
+.st b{font-size:32px;line-height:1.1;display:block}
+.bar{height:8px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.week{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:30px}
+.week h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.days button{border:0;background:none;padding:4px 0;color:var(--ink);border-radius:10px;min-height:44px}
+.days button.sel{background:var(--line)}
+.ring{width:34px;height:34px;margin:0 auto 4px;display:block}
+.days span{font-size:12px;color:var(--mute)}
+</style>
+  <section class="stats">
+    <div class="st"><small>🔥 Streak (poore 5/5 din)</small><b id="streak">0</b><small id="streakL">din</small></div>
+    <div class="st"><small id="monL">Is mahine</small><b id="monP">0%</b><div class="bar"><i id="monBar" style="width:0"></i></div></div>
+  </section>
+  <section class="week">
+    <h2>Pichle 7 din</h2>
+    <div class="days" id="days"></div>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#03100acc;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.show{display:flex}
+.md{background:var(--card);color:var(--ink);border-radius:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto;border-top:6px solid var(--gold);box-shadow:0 20px 60px #0008;animation:pop .35s ease}
+.md.warn{border-top-color:var(--red)}
+@keyframes pop{from{transform:translateY(16px) scale(.97);opacity:0}}
+.mh{padding:18px 20px 6px;text-align:center}
+.mh .ic{font-size:34px;line-height:1}
+.mh h3{margin:6px 0 2px;font-size:21px}.mh p{margin:0;color:var(--mute);font-size:14px}
+.ayah{margin:10px 16px;padding:16px;border-radius:16px;background:light-dark(#f3ecd6,#0a1d13);border:1px solid var(--line)}
+.ayah .a{font:400 27px/2 Amiri,serif;direction:rtl;text-align:center;margin:0}
+.ayah .ref{text-align:center;color:var(--mute);font-size:13px;margin:6px 0 10px}
+.ayah .u{font:400 18px/2.3 "Noto Nastaliq Urdu",serif;direction:rtl;text-align:right;margin:0 0 8px}
+.ayah .e{font-size:14px;color:var(--mute);margin:0}
+.ayah .tl{font-size:12px;color:var(--mute);margin:8px 0 0}
+.hope{margin:4px 16px 0;padding:12px 14px;border-radius:14px;border:1px dashed var(--ok)}
+.hope .a{font:400 22px/1.9 Amiri,serif;direction:rtl;text-align:center;margin:0}
+.hope .u{font:400 16px/2.2 "Noto Nastaliq Urdu",serif;direction:rtl;text-align:right;margin:0}
+.hope p.r{font-size:14px;margin:4px 0 0}
+.mf{display:flex;gap:10px;padding:14px 16px 18px;flex-wrap:wrap}
+.mf button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-weight:600}
+.mf .pri{background:var(--em);border-color:var(--em);color:#f6efd8}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="md" id="md"></div>
+</div>
+
+<script>
+{
+const P=[
+ {k:'fajr',n:'Fajr',a:'فجر',t:'Subah sadiq se tulu-e-aftab tak'},
+ {k:'zuhr',n:'Zuhr',a:'ظہر',t:'Dopahar, zawal ke baad'},
+ {k:'asr',n:'Asr',a:'عصر',t:'Sah-pahar'},
+ {k:'maghrib',n:'Maghrib',a:'مغرب',t:'Ghuroob-e-aftab ke foran baad'},
+ {k:'isha',n:'Isha',a:'عشاء',t:'Raat'}];
+
+const GOOD=[
+ {a:'وَالَّذِينَ هُمْ عَلَىٰ صَلَاتِهِمْ يُحَافِظُونَ ﴿٣٤﴾ أُولَٰئِكَ فِي جَنَّاتٍ مُّكْرَمُونَ ﴿٣٥﴾',r:'Surah Al-Ma‘arij 70:34–35',
+  u:'اور جو لوگ اپنی نمازوں کی حفاظت کرتے ہیں، یہی لوگ جنتوں میں عزت کے ساتھ رہیں گے۔',
+  e:'And those who guard their prayers — they will be honoured in gardens of Paradise.'},
+ {a:'وَالَّذِينَ هُمْ عَلَىٰ صَلَوَاتِهِمْ يُحَافِظُونَ ﴿٩﴾ أُولَٰئِكَ هُمُ الْوَارِثُونَ ﴿١٠﴾ الَّذِينَ يَرِثُونَ الْفِرْدَوْسَ هُمْ فِيهَا خَالِدُونَ ﴿١١﴾',r:'Surah Al-Mu’minun 23:9–11',
+  u:'اور جو اپنی نمازوں کی پابندی کرتے ہیں، یہی لوگ وارث ہیں، جو جنت الفردوس کے وارث ہوں گے اور اس میں ہمیشہ رہیں گے۔',
+  e:'And those who carefully maintain their prayers — they are the inheritors who will inherit Firdaus, and abide in it forever.'},
+ {a:'إِنَّ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَأَقَامُوا الصَّلَاةَ وَآتَوُا الزَّكَاةَ لَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ ﴿٢٧٧﴾',r:'Surah Al-Baqarah 2:277',
+  u:'بے شک جو لوگ ایمان لائے، نیک عمل کیے، نماز قائم کی اور زکوٰۃ دی، ان کا اجر ان کے رب کے پاس ہے، اور ان پر نہ کوئی خوف ہوگا اور نہ وہ غمگین ہوں گے۔',
+  e:'Indeed, those who believe, do good deeds, establish prayer and give zakah will have their reward with their Lord; no fear will be upon them, nor will they grieve.'},
+ {a:'قَدْ أَفْلَحَ الْمُؤْمِنُونَ ﴿١﴾ الَّذِينَ هُمْ فِي صَلَاتِهِمْ خَاشِعُونَ ﴿٢﴾',r:'Surah Al-Mu’minun 23:1–2',
+  u:'یقیناً ایمان والے کامیاب ہو گئے، جو اپنی نماز میں عاجزی اور خشوع اختیار کرتے ہیں۔',
+  e:'Successful indeed are the believers — those who are humble in their prayer.'}];
+
+const WARN=[
+ {a:'فَوَيْلٌ لِّلْمُصَلِّينَ ﴿٤﴾ الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ ﴿٥﴾',r:'Surah Al-Ma‘un 107:4–5',
+  u:'پس تباہی ہے ان نمازیوں کے لیے جو اپنی نماز سے غفلت برتتے ہیں۔',
+  e:'So woe to those who pray, but are heedless of their prayer.'},
+ {a:'فَخَلَفَ مِن بَعْدِهِمْ خَلْفٌ أَضَاعُوا الصَّلَاةَ وَاتَّبَعُوا الشَّهَوَاتِ ۖ فَسَوْفَ يَلْقَوْنَ غَيًّا ﴿٥٩﴾',r:'Surah Maryam 19:59',
+  u:'پھر ان کے بعد ایسے ناخلف لوگ آئے جنہوں نے نماز کو ضائع کیا اور خواہشات کے پیچھے لگ گئے، تو عنقریب وہ اپنی تباہی (غَیّ) کا سامنا کریں گے۔',
+  e:'Then there came after them a generation who neglected prayer and followed their desires; they will soon meet ruin.'},
+ {a:'مَا سَلَكَكُمْ فِي سَقَرَ ﴿٤٢﴾ قَالُوا لَمْ نَكُ مِنَ الْمُصَلِّينَ ﴿٤٣﴾',r:'Surah Al-Muddaththir 74:42–43',
+  u:'(جنتی پوچھیں گے:) تمہیں کس چیز نے دوزخ (سَقَر) میں ڈالا؟ وہ کہیں گے: ہم نماز پڑھنے والوں میں سے نہ تھے۔',
+  e:'"What led you into Saqar (Hellfire)?" They will say, "We were not of those who prayed."'}];
+
+const HOPE={a:'قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ',r:'Surah Az-Zumar 39:53',
+  u:'کہہ دیجیے: اے میرے بندو جنہوں نے اپنی جانوں پر زیادتی کی ہے، اللہ کی رحمت سے ناامید نہ ہو۔'};
+
+const KEY='salahTracker.v1';
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){data={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+let cur=today();
+
+const day=k=>data[k]||(data[k]={p:{},done:false});
+const cnt=k=>data[k]?P.filter(p=>data[k].p[p.k]).length:0;
+const $=id=>document.getElementById(id);
+const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const wd=['Itwaar','Peer','Mangal','Budh','Jumeraat','Jumma','Hafta'];
+const pick=n=>Math.floor(Math.random()*n);
+
+/* lamps on the arch */
+const LP=[[78,112],[112,66],[170,46],[228,66],[262,112]];
+$('lamps').innerHTML=LP.map(([x,y],i)=>`<g transform="translate(${x} ${y})"><line x1="0" y1="-22" x2="0" y2="-12" stroke="#d4a73a" stroke-width="1.5"/><path class="lamp" id="lp${i}" d="M0 -12 C9 -8 10 4 0 12 C-10 4 -9 -8 0 -12Z" fill="#2c4a3b" stroke="#d4a73a" stroke-width="1.5"/><text y="30" text-anchor="middle" font-size="11" fill="#cfe3d6" font-family="Lexend">${P[i].n}</text></g>`).join('');
+
+function render(){
+  const k=ds(cur),d=data[k]||{p:{},done:false},c=cnt(k),t=today();
+  const isT=+cur===+t,isY=+cur===+addD(t,-1);
+  $('dTitle').textContent=isT?'Aaj':isY?'Kal':wd[cur.getDay()];
+  $('dSub').textContent=wd[cur.getDay()]+', '+cur.getDate()+' '+mon[cur.getMonth()]+' '+cur.getFullYear();
+  $('next').disabled=isT;
+  $('cnt').textContent=c+'/5';
+  $('cntl').textContent=c===5?'MashaAllah! Sab mukammal':'namazein ada hui';
+  P.forEach((p,i)=>$('lp'+i).classList.toggle('on',!!d.p[p.k]));
+  $('list').innerHTML=P.map(p=>`<label class="pr${d.p[p.k]?' done':''}"><input type="checkbox" data-k="${p.k}"${d.p[p.k]?' checked':''}><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0d3b2a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span class="pn"><b>${p.n}</b><small>${p.t}</small></span><span class="ar">${p.a}</span></label>`).join('');
+  $('finalBtn').textContent=isT?'✓ Aaj ka hisaab — Final check':'✓ Is din ka hisaab — Final check';
+  const r=$('result');
+  if(d.done){
+    const miss=P.filter(p=>!d.p[p.k]).map(p=>p.n);
+    r.className='result show '+(miss.length?'bad':'good');
+    r.innerHTML=miss.length?`<b>${miss.length} namaz${miss.length>1?'ein':''} reh gayi: ${miss.join(', ')}</b><span>Qaza ada karein aur tick kar dein — Allah maaf karne wala hai.</span><button data-show="1">Ayat dobara dekhein</button>`
+      :`<b>Alhamdulillah! Paanchon namazein ada hui 🌙</b><button data-show="1">Khushkhabri ki ayat dekhein</button>`;
+  }else{r.className='result';r.innerHTML=''}
+  stats();
+}
+
+function stats(){
+  const t=today();let s=0,d=t;
+  if(cnt(ds(d))<5)d=addD(d,-1);
+  while(cnt(ds(d))===5){s++;d=addD(d,-1)}
+  $('streak').textContent=s;$('streakL').textContent=s===1?'din':'din lagataar';
+  const y=cur.getFullYear(),m=cur.getMonth();
+  const last=(y===t.getFullYear()&&m===t.getMonth())?t.getDate():new Date(y,m+1,0).getDate();
+  let tot=0;for(let i=1;i<=last;i++)tot+=cnt(ds(new Date(y,m,i)));
+  const pct=Math.round(tot/(last*5)*100);
+  $('monL').textContent=mon[m]+' '+y+' ('+tot+'/'+last*5+')';
+  $('monP').textContent=pct+'%';$('monBar').style.width=pct+'%';
+  let h='';
+  for(let i=6;i>=0;i--){const x=addD(t,-i),k=ds(x),c=cnt(k),f=c/5*94.2;
+    h+=`<button data-d="${k}" class="${+x===+cur?'sel':''}" aria-label="${x.getDate()} ${mon[x.getMonth()]}: ${c}/5"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="${c===5?'var(--gold)':'var(--em2)'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${f} 94.2" transform="rotate(-90 18 18)"/><text x="18" y="22" text-anchor="middle" font-size="11" fill="currentColor" font-family="Lexend">${c}</text></svg><span>${wd[x.getDay()].slice(0,3)}</span></button>`}
+  $('days').innerHTML=h;
+}
+
+function ayahHTML(v){return `<div class="ayah"><p class="a">${v.a}</p><p class="ref">${v.r}</p><p class="u">${v.u}</p><p class="e">${v.e}</p><p class="tl">Tarjuma: aasaan alfaaz mein mafhoom</p></div>`}
+
+let lastFocus=null;
+function openModal(kind){
+  const k=ds(cur),d=day(k);
+  lastFocus=document.activeElement;
+  let html;
+  if(kind==='good'){
+    if(d.g==null){d.g=pick(GOOD.length);save()}
+    html=`<div class="mh"><div class="ic">🌙✨</div><h3 id="mTitle">MashaAllah! Khushkhabri ho</h3><p>Aap ne paanchon namazein ada kar lein. Allah qubool farmaye.</p></div>${ayahHTML(GOOD[d.g])}`;
+    $('md').className='md';
+  }else{
+    if(d.w==null){d.w=pick(WARN.length);save()}
+    const miss=P.filter(p=>!d.p[p.k]).map(p=>p.n).join(', ');
+    html=`<div class="mh"><div class="ic">⚠️</div><h3 id="mTitle">Namaz chhoot gayi: ${miss}</h3><p>Ye ayat dil se parhein — namaz chhorne walon ke liye sakht waeed hai.</p></div>${ayahHTML(WARN[d.w])}
+    <div class="hope"><p class="a">${HOPE.a}</p><p class="u">${HOPE.u}</p><p class="r">Abhi bhi waqt hai — <b>qaza ada karein</b>, tauba karein, aur kal se paanchon ki niyyat karein. <small>(${HOPE.r})</small></p></div>`;
+    $('md').className='md warn';
+  }
+  html+=`<div class="mf"><button id="cpy">Ayat copy karein</button><button class="pri" id="cls">${kind==='good'?'Alhamdulillah':'In sha Allah, qaza ada karungi/karunga'}</button></div>`;
+  $('md').innerHTML=html;
+  $('ov').classList.add('show');
+  $('cls').focus();
+  $('cls').onclick=closeModal;
+  $('cpy').onclick=async()=>{const v=kind==='good'?GOOD[d.g]:WARN[d.w];
+    try{await navigator.clipboard.writeText(v.a+'\n'+v.u+'\n('+v.r+')');$('cpy').textContent='Copy ho gayi ✓'}catch(e){$('cpy').textContent='Copy nahi ho saki'}};
+}
+function closeModal(){$('ov').classList.remove('show');if(lastFocus)try{lastFocus.focus()}catch(e){}}
+
+$('list').addEventListener('change',e=>{
+  const k=e.target.dataset.k;if(!k)return;
+  const key=ds(cur),d=day(key),before=cnt(key);
+  d.p[k]=e.target.checked;save();
+  const after=cnt(key);
+  render();
+  if(after===5&&before<5)openModal('good');
+});
+$('finalBtn').onclick=()=>{const d=day(ds(cur));d.done=true;save();render();openModal(cnt(ds(cur))===5?'good':'warn')};
+$('result').addEventListener('click',e=>{if(e.target.dataset.show)openModal(cnt(ds(cur))===5?'good':'warn')});
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const [y,m,dd]=b.dataset.d.split('-').map(Number);cur=new Date(y,m-1,dd);render()});
+$('prev').onclick=()=>{cur=addD(cur,-1);render()};
+$('next').onclick=()=>{if(+cur<+today()){cur=addD(cur,1);render()}};
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('show'))closeModal()});
+render();
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  });
+}
+</script>
+</body>
+</html>
